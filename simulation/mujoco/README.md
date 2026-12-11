@@ -13,7 +13,7 @@ python simulation/mujoco/policy_sim2sim.py --terrain sponge --model third_party/
 python -m unittest discover -s simulation/mujoco -v
 ```
 
-默认策略为 `smooth_ft.onnx`。在交互控制面板中，方向键控制平移，`z` 和 `x` 控制左右转，松键停止发送对应速度，空格清零，`r` 复位。控制面板需要图形桌面。
+无窗口模式持续执行 `--command VX VY WZ` 给出的机身前进、横移（m/s）和偏航（rad/s）指令。交互模式需要图形桌面。在控制面板中，方向键控制平移，`z` 和 `x` 控制左右转，松键停止发送对应速度，空格清零，`r` 复位。
 
 | 参数 | 可选场景 |
 | --- | --- |
@@ -22,6 +22,16 @@ python -m unittest discover -s simulation/mujoco -v
 | `--lane-width` | 两侧黄带外缘之间的距离，单位为米，默认 0.60。 |
 
 ![三种组合赛道与六种单项地形的 MuJoCo 渲染](course_terrain_preview.png)
+
+## 策略选择与预检
+
+MuJoCo 默认加载 `smooth_ft.onnx`，PyBullet 基线使用 `rough.onnx`。中期的 10 cm 正向单阶试验固定前进指令为 0.50 m/s，在距阶沿 0.65、0.80、0.95 m 处分别起步。`rough` 三次均通过，`smooth_ft` 三次均未通过。平地调头时，`rough` 的转角误差较小（1.5° 对 9.3°），机身水平位移却较大（22.2 cm 对 10.5 cm）。[中期报告表 1、表 2](../../reports/midterm/report.pdf)
+
+换模型时，可先从仓库根目录运行下列预检。它用一组零输入检查 ONNX 能否返回 12 个有限动作值。对接新策略时还须核对 45 维观测的排列，以及 12 个动作的顺序（右前、左前、右后、左后，每条腿依次为外展、髋、膝）。[观测与动作实现](policy_sim2sim.py)
+
+```bash
+python third_party/zsl_deploy/policy_deploy.py --dry-run --model third_party/zsl_deploy/models/rough.onnx
+```
 
 ## 软垫与赛道几何
 

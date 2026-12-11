@@ -6,15 +6,13 @@ ZSL-1 从平地出发，依次通过 EVA 地垫、障碍块、海绵软垫、斜
 
 ## 快速运行
 
-在仓库根目录执行以下命令。子模块提供 ZSL-1 的 URDF、网格、部署脚本和 ONNX 策略。两个仿真器都可在 CPU 上无窗口运行。
+在已激活的 Python 3.10 环境中，从仓库根目录执行以下命令。子模块提供 ZSL-1 的 URDF、网格、部署脚本和 ONNX 策略。两个仿真器都可在 CPU 上无窗口运行。
 
 ```bash
 git submodule update --init --recursive
-python3.10 -m venv .venv
-source .venv/bin/activate
 python -m pip install -r simulation/mujoco/requirements.txt -r simulation/pybullet/requirements.txt
 
-# 在 MuJoCo 中回放 100 个策略步
+# MuJoCo 持续给定直行指令，回放 100 个策略步（2 个仿真秒）
 python simulation/mujoco/policy_sim2sim.py --terrain combined --layout mixed \
     --model third_party/zsl_deploy/models/rough.onnx --headless 100 --command 0.4 0 0
 
@@ -30,9 +28,7 @@ python simulation/pybullet/run.py trial --layout mixed
 | [simulation/pybullet/](simulation/pybullet/README.md) | 单段与整程实验、自动判分和录像 |
 | [benchmarks/pybullet/](benchmarks/pybullet/) | 直道基线，以及直道和混合弯道各一次中心起点的记录 |
 | [benchmarks/mujoco-wide/](benchmarks/mujoco-wide/README.md) | 早期 1.20 m 直道上的双策略对照与跌倒复核 |
-| [reports/midterm/](reports/midterm/report.pdf) | 2026 年 11 月中期报告，记录当时的单阶、调头实验和真机试走 |
+| [reports/midterm/](reports/midterm/) | 2026 年 11 月的单阶、调头实验和使用厂商控制模型的真机试走记录。[中期报告 PDF](reports/midterm/report.pdf) |
 | [third_party/robot_lab](third_party/robot_lab) · [third_party/zsl_deploy](third_party/zsl_deploy) | 固定版本的训练框架、机器人资产、策略及部署工具 |
 
-中期报告保留当时的实验条件与计划。修改报告后，可在 `reports/midterm/` 下连续运行两次 `xelatex report.tex` 生成 PDF。[LaTeX 源文件](reports/midterm/report.tex)
-
-本地研究笔记和课程资料放在 `local/`。仿真生成的视频和 CSV 默认写入 `simulation/pybullet/results/`。这两个目录由 Git 忽略，供复核的基准 CSV 单独保存在 `benchmarks/`。
+中期报告使用 XeLaTeX、ctex 和 Fandol 中文字体。在 `reports/midterm/` 下连续运行两次 `xelatex report.tex` 即可生成带引用的 PDF。[LaTeX 源文件](reports/midterm/report.tex)
