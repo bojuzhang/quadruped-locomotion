@@ -1,0 +1,6 @@
+model,section,direction,speed_mps,pose,first_low_s,torso_contact_s,min_clearance_m,max_tilt_deg,result,end_s,boundary_events
+rough,combined,roundtrip,0.55,2,36.92,,0.1963,19.95,pass,50.58,0
+smooth_ft,sponge,out,0.55,3,7.04,6.79,0.1993,41.49,fall,7.04,0
+smooth_ft,sponge,back,0.55,3,7.04,6.79,0.1993,41.49,fall,7.04,0
+smooth_ft,stairs,out,0.55,1,1.74,,0.1911,60.22,fall,1.82,0
+smooth_ft,combined,roundtrip,0.55,1,23.34,11.75,0.1895,38.2,fall,23.34,0

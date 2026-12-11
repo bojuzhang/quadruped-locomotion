@@ -1,0 +1,49 @@
+# Private workspace: research notes, course handouts and local upstream copies
+/local/
+/课题研究/
+/场地照片/
+大作业要求*.md
+AGENTS.md
+.agents/
+.codex/
+.aws/
+.env
+.env.*
+!.env.example
+
+# Python environments, packaging and tool caches
+venv/
+.venv/
+__pycache__/
+*.py[cod]
+*.egg-info/
+.pytest_cache/
+.ruff_cache/
+.mypy_cache/
+.coverage
+build/
+dist/
+
+# Experiment runs and recordings (curated CSVs live in benchmarks/)
+/simulation/*/results/
+/outputs/
+/logs/
+/checkpoints/
+*.partial.mp4
+
+# LaTeX build products (the report and its figure PDFs are versioned)
+*.aux
+*.log
+*.out
+*.toc
+*.fls
+*.fdb_latexmk
+*.synctex.gz
+*.xdv
+
+# Editor and OS files
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
+*.swp

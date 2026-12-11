@@ -1,0 +1,2 @@
+model,section,layout,direction,speed_mps,pose,start_x_m,result,time_s,boundary_events,clean,adjusted_s,last_completed,final_phase,gate_feet,final_x_m,final_y_m,final_z_m,clip_steps,policy_steps,sponge_peak_mm
+rough,combined,straight,roundtrip,0.4,2,0.0,pass,59.32,0,1,59.32,stop,stop,0,0.0961,-0.0039,0.3351,60,2966,29.67

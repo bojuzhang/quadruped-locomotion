@@ -1,0 +1,237 @@
+% !TeX program = xelatex
+% 在本文件所在目录运行两次 xelatex report.tex
+\documentclass[UTF8,a4paper,zihao=-4,fontset=fandol]{ctexart}
+\usepackage[margin=19mm,headheight=24pt,headsep=4mm,footskip=9mm]{geometry}
+\usepackage{graphicx,booktabs,tabularx,array,xcolor,fancyhdr,amsmath}
+\usepackage[unicode,colorlinks=true,linkcolor=black,urlcolor=accent]{hyperref}
+\definecolor{ink}{HTML}{1E3038}
+\definecolor{accent}{HTML}{225F61}
+\definecolor{muted}{HTML}{4B6169}
+\definecolor{rulegray}{HTML}{BBC9CA}
+\hypersetup{pdftitle={ZSL-1 四足机器人六地形往返穿越——中期报告},pdfsubject={阿尔法（四足第三组）机器人课程大作业中期报告},pdfauthor={刘易函、卓识、丁宣铭、张博钜}}
+\setlength{\parindent}{0pt}
+\linespread{1.06}
+\setlength{\parskip}{2.5pt}
+\setlength{\tabcolsep}{5pt}
+\renewcommand{\arraystretch}{1.2}
+\setlength{\emergencystretch}{2em}
+\clubpenalty=10000
+\widowpenalty=10000
+\pagestyle{fancy}
+\fancyhf{}
+\fancyhead[L]{\small\color{muted}机器人课程大作业}
+\fancyhead[R]{\small\color{muted}阿尔法（四足第三组）\enspace/\enspace 中期报告}
+\fancyfoot[C]{\small\color{muted}\thepage}
+\renewcommand{\headrulewidth}{0.35pt}
+\renewcommand{\headrule}{\hbox to\headwidth{\color{rulegray}\leaders\hrule height \headrulewidth\hfill}}
+\newcommand{\reporttitle}[1]{{\sffamily\bfseries\fontsize{21}{29}\selectfont\color{ink}#1\par}\vspace{1mm}}
+\ctexset{
+  section = {
+    name = {,、}, number = \chinese{section}, aftername = {},
+    format = \raggedright\sffamily\bfseries\fontsize{15}{20}\selectfont\color{accent},
+    beforeskip = 9pt plus 2pt minus 2pt, afterskip = 4pt, afterindent = false
+  },
+  subsection = {
+    name = {}, number = \arabic{section}.\arabic{subsection}, aftername = \enspace,
+    format = \raggedright\sffamily\bfseries\fontsize{12}{16}\selectfont\color{ink},
+    beforeskip = 5pt plus 1pt minus 1pt, afterskip = 2pt, afterindent = false
+  }
+}
+\newcommand{\tagword}[1]{{\sffamily\bfseries\color{ink}#1}\hspace{0.7em}}
+\newcommand{\figtext}[1]{{\small\color{muted}#1\par}}
+\newcolumntype{Y}{>{\raggedright\arraybackslash}X}
+\newcommand{\modela}{\texttt{smooth\_ft}}
+\newcommand{\modelb}{\texttt{rough}}
+
+\begin{document}
+\color{ink}
+\reporttitle{ZSL-1 四足机器人六地形往返穿越}
+{\large\sffamily 中期报告\hfill\normalsize 2026 年 11 月\par}
+{\sffamily 阿尔法（四足第三组）\quad 刘易函、卓识、丁宣铭、张博钜\par}
+
+\section{研究问题、任务目标与评价方式}
+
+\subsection{遥控条件下的六地形往返问题}
+
+本项目研究 ZSL-1 四足机器人在遥控下的行走控制。机器人依次经过平地、泡沫地垫、障碍块、软垫、斜坡和台阶，在远端调头，原路返回起点并停稳。操作者观察场地和黄色边界线，通过手柄选择方向和速度。机器人上的运动策略决定四条腿怎样迈步。
+
+\tagword{问题定义}记 \(c_t=(v_x,v_y,\omega_z)\) 为时刻 \(t\) 的前进、横移和转向速度指令，\(o_t\) 为机身与关节状态及上一步动作。运动策略 \(a_t=\pi_\theta(o_t,c_t)\) 根据这些输入给出 12 个关节的动作。目标是学到一组参数 \(\theta\)，使机器人在足端受赛道边界约束的条件下，稳定完成双向穿越，并缩短成功往返的计分用时。
+
+\tagword{研究设想}本组拟在单项地形上训练上下阶和越障，检验双向通过率能否提高，同时检查平地转向和停车能力。训练好的策略导出为 ONNX 模型后，先在完整仿真赛道上验证各段能否连续通过，再部署到真机。遥控端拟固定运动策略，检验进入转向区前切换低速挡能否减少越界并缩短计分用时。
+
+\subsection{自主计分测试与开发阶段评价}
+
+小组在相同起点和复位条件下连续完成三次计分自测，失败试次也计入。每趟须在 \textbf{360~s} 内依序穿越六种地形并返回起点直立停稳 5~s，计时包含停稳时间。漏段、借越界绕行、超时、有人触碰机器人或需人工接管均记为失败。
+
+设第 \(i\) 趟实测用时为 \(T_i\)（秒），越界次数为 \(N_i\)，则\textbf{计分用时为 \(T_i+10N_i\) 秒}。任一只脚在触地时越过黄带外缘记一次，同一脚持续在外只计一次，收回后再次越出另计。罚时仅影响时间分。
+
+每成功一趟得 20 分，完成分最高 60 分。取成功各趟计分用时的中位数 \(t\)（秒）计算时间分。\(t\leq180\) 得 15 分，\(180<t<360\) 得 \(15(360-t)/180\) 分，\(t\geq360\) 或三次均失败得 0 分。安全与规范占 5 分，按急停、限速、操作和复位记录核验。三项构成期末论文（Mini paper）的测试表现分（80 分），论文内容另占 20 分。
+
+\tagword{开发阶段的指标}按地形和行进方向统计分段通过率（通过次数除以到达次数），并记录越界位置与首次受阻动作。去程提前结束时，返程上阶记为“未到达”。
+
+\section{相关工作}
+
+\subsection{地形课程与上、下阶动作}
+
+Rudin 等让大量虚拟机器人并行练习坡面和阶梯，走出地块时提高难度，行进距离过短时降低难度，形成按表现调整的地形课程~\cite{rudin}。本组拟借鉴这种方法调节坡度和阶高。由于同一段台阶在去程下行、返程上行，我们将分别考察两个方向的通过率，并检验调头后能否顺利上阶。
+
+Lee 等用能读取地形信息的教师策略，指导依靠近期机身与关节状态的学生策略。ANYmal 的前脚遇到 16.8~cm 单阶时能再次抬起，登阶后后脚也随之抬高~\cite{lee}。ZSL-1 的策略只接收当前状态、速度指令和上一步动作。我们借鉴该实验的观察方法，记录前脚碰阶、踏上和后脚跟进的时刻，以定位受阻动作。
+
+\subsection{遥控指令、步态调节与技能选择}
+
+Margolis 与 Agrawal 训练了可按指令调节步态的策略，操作者能在上阶前降低步频、提高抬脚高度~\cite{margolis}。ZSL-1 的遥控输入是前进、横移和转向速度。本组拟通过调整速度指令实现换挡，由策略决定抬脚高度，比较两挡在转向区的外侧脚落点和计分用时。
+
+Hoeller 等由感知模块重建障碍物，再由上层策略选择行走、跳跃、攀爬或下蹲技能，使 ANYmal 连续通过障碍~\cite{hoeller}。本项目由操作者观察地形并选择路线，即使采用调头组合键，也由人决定在何处触发或取消预设指令。
+
+\subsection{仿真到真机的迁移与软地面接触}
+
+Tan 等把执行器响应和控制延迟纳入仿真，并在训练中改变物理参数，将小跑和疾驰步态迁移到真机~\cite{tan}。本组将以相同指令对照仿真与真机。若平地转向已有偏差，先查控制时序和动作缩放。若偏差集中在进入软垫后，再查地面接触参数。
+
+Kumar 等的 RMA 方法从近期机身运动和动作历史中推断环境变化，据此调整基础策略~\cite{kumar}。Fahmi 等的 STANCE 方法在 HyQ 上逐脚估计接触刚度，供全身控制器在软硬地面交界处调整支撑~\cite{fahmi}。本组先在仿真中改变软垫的刚度与摩擦，检验同一策略在前脚已上垫、后脚仍在硬地时能否继续前进。
+
+\section{已完成的工作与初步实验结果}
+
+\subsection{平地仿真与真机全场试跑}
+
+在物理仿真器 MuJoCo 中，两份官方策略 \modela{} 和 \modelb{} 各执行一次零速和一次 0.50~m/s 的前进指令，每次 5~s。四次平地回放均未触发摔倒判定或关节目标角限位。
+
+在 ZSL-1 真机上，组员使用厂商自带的运动控制模型，通过手柄遥控，顺利完成了覆盖全部六种地形的整场试跑。
+
+\subsection{两份官方策略的平地调头对照}
+
+两份策略从同一初始状态各回放一次。站立 1~s 后，以 0.50~m/s 前进 2~s，按 0.80~rad/s 左转 3.92~s（指令累计约 $180^\circ$），再以原指令回程 2~s、收杆 5~s。表 1 和图 1 给出测量结果。
+
+\medskip
+\noindent\begin{minipage}{\linewidth}
+\tagword{表 1}两份策略在调头、回程和停车阶段的表现\par
+{\small\centering
+\begin{tabularx}{\linewidth}{@{}Yrr@{}}
+\toprule
+指标 & \modela & \modelb\\
+\midrule
+实际转角相对 $180^\circ$ 的绝对误差 & $9.3^\circ$ & $1.5^\circ$\\
+转向起止两点间的机身水平位移 & 10.5~cm & 22.2~cm\\
+收杆后 5~s 内机身中心离收杆点的最远距离 & 7.5~cm & 6.5~cm\\
+回放结束时机身中心离去程起点的距离 & 20.4~cm & 17.7~cm\\
+\bottomrule
+\end{tabularx}\par}
+\end{minipage}\par
+
+\medskip
+\noindent\begin{minipage}{\linewidth}
+{\centering\includegraphics[width=.96\linewidth]{figures/turn-trajectory.pdf}\par}
+\figtext{图 1\quad 相同指令下的机身中心轨迹。圆圈表示去程起点，叉号表示收杆 5~s 后的位置。两图坐标尺度相同。}
+\end{minipage}\par
+
+\medskip
+\modelb{} 的调头角度更接近目标，但转向时机身中心的位移约为 \modela{} 的两倍。这个差异是否增加越界风险，仍需在带黄线的转向区记录外侧脚落点。
+
+\subsection{单级台阶的仿真对照}
+
+在 MuJoCo 中设置长 1.60~m、宽 1.20~m 的单阶平台，以 2~cm 低阶为参照，并在 10~cm 单阶（赛道名义级高）上测试三个接近距离。两份策略在每种条件下各测一次，共八趟。每趟从同一站姿开始，1~s 后给出 0.50~m/s 的前进指令，持续 4~s，再收杆 1~s。
+
+四只脚均曾踩上踏面，且结束时机身中心的水平投影在踏面内，即判为通过。表 2 的时间从试验开始计至第四只脚首次踩上踏面。
+
+\medskip
+\noindent\begin{minipage}{\linewidth}
+\tagword{表 2}相同前进指令下两份策略的单阶登阶结果\par
+{\small\centering
+\begin{tabularx}{\linewidth}{@{}rrYY@{}}
+\toprule
+阶高（cm） & 起点至前缘（m） & \modela & \modelb\\
+\midrule
+2  & 0.80 & 通过，4.62~s & 通过，3.46~s\\
+10 & 0.65 & 未通过 & 通过，3.00~s\\
+10 & 0.80 & 未通过 & 通过，3.34~s\\
+10 & 0.95 & 未通过 & 通过，3.64~s\\
+\bottomrule
+\end{tabularx}\par}
+\end{minipage}\par
+
+\medskip
+两份策略均通过 2~cm 低阶。在 10~cm 单阶的三个固定距离上，\modela{} 均只碰到侧面或边缘，\modelb{} 均成功登阶。这组结果限于正向单阶，连续多级台阶、去程下阶和调头后斜向入阶仍待验证。
+
+\section{后续系统方案与实验安排}
+
+\subsection{场地建模与运动策略训练}
+
+\tagword{场地建模}按实测坡度、阶高和各段尺寸搭建六种单项地形，再按实际间距拼成含黄带和转向区的往返赛道。软垫接触刚度和摩擦系数先按材质估计，在预估范围内取几组值试走。若真机下陷或打滑与仿真差异明显，再视现场条件补测修正。
+
+\tagword{训练起点}拟在 Isaac Lab 中使用 \texttt{robot\_lab} 的 ZSL-1 速度跟踪任务，以近端策略优化（PPO）训练运动策略，再导出 ONNX 模型。若取得兼容的训练检查点，则在其基础上微调。若只有推理用 ONNX，则沿用课程环境配置从头训练。
+
+\tagword{策略输入与输出}策略每 20~ms 读取 45 维观测，包括机身角速度、机身坐标系中的重力方向、速度指令（各 3 维），以及关节相对站姿的角度、关节速度和上一步动作（各 12 维）。12 维输出按关节分别缩放，加到默认站姿上得到目标关节角。
+
+\tagword{奖励与选模}在并行仿真中，奖励跟上平移和转向指令的动作，对足底滑动和动作突变扣分。上、下阶均从低阶练起，改变接近距离和角度，使脚在不同迈步阶段遇到阶沿。每轮用留出的起点复测上下阶、平地转向和停车。若上阶改善而下阶或停车退步，则调整各类练习的比例，再到组合场地复测。
+
+\subsection{策略部署与遥控接口}
+
+\tagword{部署验证}用同一帧观测比较训练端策略与 ONNX 的 12 个输出，核对观测排列、关节顺序、动作缩放、默认站姿和控制频率。通过 MuJoCo 回放后再接入真机，用相同低速指令比较步长与收杆距离。
+
+\tagword{遥控接口}拟在原有方向键上增加行进中可切换的常速、低速两挡，便于在接近障碍块或进入转向区前减速。若重复测试显示调头操作是主要困难，再尝试可随时取消的“减速、转向、停车”组合键，由操作者选择起转点，保留指令清零和急停。
+
+\subsection{分阶段实验安排}
+
+\tagword{第一阶段\enspace 场景准备}为单项地形设置去程和返程起点，在组合赛道核对坡阶衔接与转向区宽度，标出分段计时点和边界。
+
+\tagword{第二阶段\enspace 训练、试走与修正}逐步将障碍高度和坡度增加到现场实测值。策略通过分段和全程仿真回放后，从对应起点按相同指令做真机测试。若返程上阶时后脚反复受阻，就回到仿真中核对台阶尺寸、复现受阻动作，增加专项练习，重新训练和回放后再上机复测。若调头越界，则固定策略和起转位置，对照常速与低速两挡。
+
+每次真机测试前由到场组员核对限速和急停，明确当次急停操作人。小组前三次真机尝试须有指定助教在场。
+
+\tagword{第三阶段\enspace 全程验证与计分自测}在真机往返中检查地形衔接处的停顿和越界，再固定策略与遥控设置，连续完成三次计分自测。逐趟记录实测和计分用时、越界次数与位置、成败原因，将结果与自评分按试次编号写入期末论文。
+
+三趟测试及其间复位连续录入同一份 Demo，拍清四足落点和返回起点后的停稳过程。至少一趟完整原速展示，其余倍速，全程标明试次、实际用时与播放倍率，保留原始录像与日志供核验。
+
+\section{暂定组内分工}
+
+\tagword{卓识\enspace 场地建模}测量六段场地，绘制带尺寸的场地图，搭建单项地形和组合场景。调研软垫接触参数，保留估计值及其依据，供后续对照真机表现时使用。
+
+\tagword{丁宣铭\enspace 运动策略训练}调研地形课程，完成 PPO 训练与 ONNX 导出。根据真机受阻动作调整训练难度，在相同起点和指令下回放前后两版策略，保存训练配置与回放结果。
+
+\tagword{刘易函\enspace 遥控与真机部署}接入策略，开发速度挡位与可选组合键，负责真机试走与复测。按试次保存遥控指令和录像，标记换挡、调头及受阻时刻，便于比较同一路段上的表现。
+
+\tagword{张博钜\enspace 统计分析、写作与汇报}汇总往返成功数、越界次数和计分用时，结合回放与实机录像分析典型失败。整合文献调研、建模依据和训练结果，撰写论文与课程报告，制作汇报图表和幻灯片，负责期末展示与讲解。
+
+{\small
+\begin{thebibliography}{9}
+\interlinepenalty=10000
+\phantomsection\addcontentsline{toc}{section}{参考文献}
+\raggedright
+
+\bibitem{rudin}
+N. Rudin, D. Hoeller, P. Reist, and M. Hutter.
+\href{https://proceedings.mlr.press/v164/rudin22a.html}{Learning to Walk in Minutes Using Massively Parallel Deep Reinforcement Learning}.
+\emph{Proceedings of the 5th Conference on Robot Learning}, Proceedings of Machine Learning Research, vol. 164, pp. 91--100, 2022.
+
+\bibitem{lee}
+J. Lee, J. Hwangbo, L. Wellhausen, V. Koltun, and M. Hutter.
+\href{https://doi.org/10.1126/scirobotics.abc5986}{Learning Quadrupedal Locomotion over Challenging Terrain}.
+\emph{Science Robotics}, vol. 5, no. 47, art. eabc5986, 2020.
+
+\bibitem{margolis}
+G. B. Margolis and P. Agrawal.
+\href{https://proceedings.mlr.press/v205/margolis23a.html}{Walk These Ways: Tuning Robot Control for Generalization with Multiplicity of Behavior}.
+\emph{Proceedings of the 6th Conference on Robot Learning}, Proceedings of Machine Learning Research, vol. 205, pp. 22--31, 2023.
+
+\bibitem{hoeller}
+D. Hoeller, N. Rudin, D. Sako, and M. Hutter.
+\href{https://doi.org/10.1126/scirobotics.adi7566}{ANYmal Parkour: Learning Agile Navigation for Quadrupedal Robots}.
+\emph{Science Robotics}, vol. 9, no. 88, art. eadi7566, 2024.
+
+\bibitem{tan}
+J. Tan, T. Zhang, E. Coumans, A. Iscen, Y. Bai, D. Hafner, S. Bohez, and V. Vanhoucke.
+\href{https://roboticsproceedings.org/rss14/p10.html}{Sim-to-Real: Learning Agile Locomotion for Quadruped Robots}.
+\emph{Proceedings of Robotics: Science and Systems XIV}, paper 10, 2018.
+
+\bibitem{kumar}
+A. Kumar, Z. Fu, D. Pathak, and J. Malik.
+\href{https://roboticsproceedings.org/rss17/p011.html}{RMA: Rapid Motor Adaptation for Legged Robots}.
+\emph{Proceedings of Robotics: Science and Systems XVII}, paper 11, 2021.
+
+\bibitem{fahmi}
+S. Fahmi, M. Focchi, A. Radulescu, G. Fink, V. Barasuol, and C. Semini.
+\href{https://doi.org/10.1109/TRO.2019.2954670}{STANCE: Locomotion Adaptation over Soft Terrain}.
+\emph{IEEE Transactions on Robotics}, vol. 36, no. 2, pp. 443--457, 2020.
+
+\end{thebibliography}}
+
+\end{document}
